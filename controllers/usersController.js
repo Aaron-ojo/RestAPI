@@ -1,102 +1,127 @@
-let users = [
-  {
-    id: 1,
-    name: "daniel",
-    email: "daniel@gmail.com",
-  },
-  {
-    id: 2,
-    name: "mary",
-    email: "mary@gmail.com",
-  },
-];
+import User from "../models/user.js";
 
-export const getUsers = (req, res) => {
-  res.json(users);
+// let users = [
+//   {
+//     id: 1,
+//     name: "daniel",
+//     email: "daniel@gmail.com",
+//   },
+//   {
+//     id: 2,
+//     name: "mary",
+//     email: "mary@gmail.com",
+//   },
+// ];
+
+export const getUsers = async (req, res) => {
+  try {
+    const users = await User.find();
+    res.json(users);
+  } catch (error) {
+    res.status(500).json({ message: "server error" });
+  }
 };
 
 // get a single user
-export const getUser = (req, res) => {
-  const id = parseInt(req.params.id);
-  const user = users.find((u) => u.id === id);
+export const getUser = async (req, res) => {
+  try {
+    const { id } = req.params;
 
-  if (!user) {
-    return res.status(404).json({ message: "user not found" });
+    const user = await User.findById(id);
+
+    if (!user) {
+      return res.status(404).json({ message: "user not found" });
+
+      res.json(user);
+    }
+  } catch (error) {
+    res.status(400).json({ message: "invalid user id" });
   }
-
-  res.json(user);
 };
 
 // create a user
-export const createUser = (req, res) => {
-  const { name, email } = req.body;
+export const createUser = async (req, res) => {
+  try {
+    const { name, email } = req.body;
 
-  if (!name || !email) {
-    return res
-      .status(400)
-      .json({ message: "your name and email are required" });
+    if (!name || !email) {
+      return res.status(400).json({ message: "name and email are required" });
+    }
+
+    if (name.trim() === "" || email.trim() === "") {
+      return res
+        .status(400)
+        .json({ message: "email and name cannot be empty" });
+    }
+
+    const emailExists = await User.findOne({ email });
+
+    if (emailExists) {
+      return res.status(400).json({ message: "Email already exists" });
+    }
+
+    const user = await User.create({ name, email });
+
+    res.status(201).json(user);
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ message: error.message });
   }
-
-  const emailExists = users.find((u) => u.email === email);
-
-  if (emailExists) {
-    return res.status(400).json({ message: "Email already exists" });
-  }
-
-  const newUser = {
-    id: users.length + 1,
-    name,
-    email,
-  };
-
-  users.push(newUser);
-  res.status(201).json(newUser);
 };
 
 // update user
-export const updateUser = (req, res) => {
-  const id = parseInt(req.params.id);
-  const { name, email } = req.body;
+export const updateUser = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { name, email } = req.body;
 
-  const user = users.find((u) => u.id === id);
+    const user = await User.findById(id);
 
-  if (!user) {
-    return res.status(404).json({ message: "user not found" });
+    if (!user) {
+      return res.status(404).json({ message: "user not found" });
+    }
+
+    if (name !== undefined && name.trim() === "") {
+      return res.status(400).json({ message: "name cannot be empty" });
+    }
+
+    if (email !== undefined && email.trim() === "") {
+      return res.status(400).json({ message: "email cannot be empty" });
+    }
+
+    if (email !== undefined && !email.includes("@")) {
+      return res.status(400).json({ message: "invalid email format" });
+    }
+
+    const emailExists = await User.findOne({ email, _id: { $ne: id } });
+    if (emailExists) {
+      return res.status(400).json({ message: "Email already exists" });
+    }
+
+    if (name) user.name = name;
+    if (email) user.email = email;
+
+    await user.save();
+
+    res.json(user);
+  } catch (error) {
+    res.status(400).json({ message: error.message });
   }
-
-  if (name !== undefined && name.trim() === "") {
-    return res.status(400).json({ message: "name cannot be empty" });
-  }
-
-  if (email !== undefined && email.trim() === "") {
-    return res.status(400).json({ message: "email cannot be empty" });
-  }
-
-  if (email !== undefined && !email.includes("@")) {
-    return res.status(400).json({ message: "invalid email format" });
-  }
-
-  const emailExists = users.find((u) => u.email === email && u.id !== id);
-  if (emailExists) {
-    return res.status(400).json({ message: "Email already exists" });
-  }
-
-  if (name) user.name = name;
-  if (email) user.email = email;
-
-  res.json(user);
 };
 
 // delete user
-export const deleteUser = (req, res) => {
-  const id = parseInt(req.params.id);
-  const user = users.find((u) => u.id === id);
+export const deleteUser = async (req, res) => {
+  try {
+    const { id } = req.params;
 
-  if (!user) {
-    return res.status(404).json({ message: "user not found" });
+    const user = await User.findByIdAndDelete(id);
+
+    if (!user) {
+      return res.status(404).json({ message: "user not found" });
+    }
+
+    res.json({ message: "user deleted successfully" });
+  } catch (error) {
+    res.status(400).json({ message: error.message });
   }
-
-  users = users.filter((u) => u.id !== id);
-
-  res.json({ message: "user deleted successfully", deletedUser: user });
 };
