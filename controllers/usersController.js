@@ -1,5 +1,6 @@
 import User from "../models/user.js";
 import bcrypt from "bcrypt";
+import jwt from "jsonwebtoken";
 
 export const getUsers = async (req, res) => {
   try {
@@ -19,9 +20,9 @@ export const getUser = async (req, res) => {
 
     if (!user) {
       return res.status(404).json({ message: "user not found" });
-
-      res.json(user);
     }
+
+    res.json(user);
   } catch (error) {
     res.status(400).json({ message: "invalid user id" });
   }
@@ -138,7 +139,11 @@ export const loginUser = async (req, res) => {
       return res.status(400).json({ message: "invalid credentials" });
     }
 
-    res.status(200).json({ message: "login successful" });
+    const token = jwt.sign({ userId: user._id }, process.env.JWT_SECRET, {
+      expiresIn: "1d",
+    });
+
+    res.status(200).json({ message: "login successful", token });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

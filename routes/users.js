@@ -1,3 +1,4 @@
+import { protect } from "../middleware/authMiddleware.js";
 import express from "express";
 import {
   getUsers,
@@ -11,10 +12,10 @@ import {
 const router = express.Router();
 
 router.get("/", getUsers);
-router.get("/:id", getUser);
+router.get("/:id", protect, getUser);
 router.post("/", createUser);
-router.put("/:id", updateUser);
-router.delete("/:id", deleteUser);
+router.put("/:id", protect, updateUser);
+router.delete("/:id", protect, deleteUser);
 router.post("/login", loginUser);
 
 export default router;
