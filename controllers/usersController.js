@@ -1,17 +1,5 @@
 import User from "../models/user.js";
-
-// let users = [
-//   {
-//     id: 1,
-//     name: "daniel",
-//     email: "daniel@gmail.com",
-//   },
-//   {
-//     id: 2,
-//     name: "mary",
-//     email: "mary@gmail.com",
-//   },
-// ];
+import bcrypt from "bcrypt";
 
 export const getUsers = async (req, res) => {
   try {
@@ -42,16 +30,18 @@ export const getUser = async (req, res) => {
 // create a user
 export const createUser = async (req, res) => {
   try {
-    const { name, email } = req.body;
+    const { name, email, password } = req.body;
 
-    if (!name || !email) {
-      return res.status(400).json({ message: "name and email are required" });
-    }
-
-    if (name.trim() === "" || email.trim() === "") {
+    if (!name || !email || !password) {
       return res
         .status(400)
-        .json({ message: "email and name cannot be empty" });
+        .json({ message: "name, email and password are required" });
+    }
+
+    if (name.trim() === "" || email.trim() === "" || password.trim() === "") {
+      return res
+        .status(400)
+        .json({ message: "email, name and password cannot be empty" });
     }
 
     const emailExists = await User.findOne({ email });
@@ -60,9 +50,9 @@ export const createUser = async (req, res) => {
       return res.status(400).json({ message: "Email already exists" });
     }
 
-    const user = await User.create({ name, email });
+    const user = await User.create({ name, email, password });
 
-    res.status(201).json(user);
+    res.status(201).json({ id: user.id, name: user.name, email: user.email });
   } catch (error) {
     console.log(error);
     res.status(500).json({ message: error.message });
@@ -123,5 +113,33 @@ export const deleteUser = async (req, res) => {
     res.json({ message: "user deleted successfully" });
   } catch (error) {
     res.status(400).json({ message: error.message });
+  }
+};
+
+export const loginUser = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    if (!email || !password) {
+      return res
+        .status(400)
+        .json({ message: "email and password are required" });
+    }
+
+    const user = await User.findOne({ email });
+
+    if (!user) {
+      return res.status(400).json({ message: "invalid credentials" });
+    }
+
+    const isMatch = await bcrypt.compare(password, user.password);
+
+    if (!isMatch) {
+      return res.status(400).json({ message: "invalid credentials" });
+    }
+
+    res.status(200).json({ message: "login successful" });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
   }
 };
