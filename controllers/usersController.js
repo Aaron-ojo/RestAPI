@@ -53,7 +53,19 @@ export const createUser = async (req, res) => {
 
     const user = await User.create({ name, email, password });
 
-    res.status(201).json({ id: user.id, name: user.name, email: user.email });
+    const token = jwt.sign({ userId: user._id }, process.env.JWT_SECRET, {
+      expiresIn: "1d",
+    });
+
+    res.status(201).json({
+      messsage: "registration successful",
+      token,
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+      },
+    });
   } catch (error) {
     console.log(error);
     res.status(500).json({ message: error.message });

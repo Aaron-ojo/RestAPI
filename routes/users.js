@@ -13,7 +13,7 @@ const router = express.Router();
 
 router.get("/", getUsers);
 router.get("/:id", protect, getUser);
-router.post("/", createUser);
+router.post("/register", createUser);
 router.put("/:id", protect, updateUser);
 router.delete("/:id", protect, deleteUser);
 router.post("/login", loginUser);
